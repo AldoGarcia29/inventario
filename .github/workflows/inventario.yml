@@ -78,7 +78,7 @@ jobs:
           ssh_args=(-i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o ConnectTimeout=15)
           target="$EC2_USER@$EC2_HOST"
           release="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          git archive --format=tar.gz --output="$ssh_dir/release.tar.gz" HEAD Dockerfile compose.yaml .dockerignore app.py wsgi.py static
+          git archive --format=tar.gz --output="$ssh_dir/release.tar.gz" HEAD Dockerfile compose.yaml .dockerignore app.py wsgi.py telemetry.py requirements-runtime.txt static
           ssh "${ssh_args[@]}" "$target" "mkdir -p ~/inventario/releases/$release"
           scp "${ssh_args[@]}" "$ssh_dir/release.tar.gz" "$target:inventario/releases/$release/release.tar.gz"
           ssh "${ssh_args[@]}" "$target" bash -se -- "$release" <<'REMOTE'

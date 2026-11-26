@@ -3,3 +3,5 @@
 !wsgi.py
 !static/
 !static/**
+!telemetry.py
+!requirements-runtime.txt

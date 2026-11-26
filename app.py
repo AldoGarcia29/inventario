@@ -29,8 +29,8 @@ class ApiError(Exception):
         self.message = message
 
 
-def connect(path):
-    db = sqlite3.connect(path)
+def connect(path, factory=sqlite3.Connection):
+    db = sqlite3.connect(path, factory=factory)
     db.row_factory = sqlite3.Row
     db.execute('PRAGMA foreign_keys = ON')
     return db
@@ -257,7 +257,7 @@ def api(db, env, secure):
     raise ApiError(404, 'Ruta no encontrada.')
 
 
-def create_app(path, demo=False, secure=False):
+def create_app(path, demo=False, secure=False, *, db_factory=sqlite3.Connection):
     initialize(path, demo)
     assets = {'/': ('index.html', 'text/html'), '/style.css': ('style.css', 'text/css'),
               '/app.js': ('app.js', 'text/javascript')}
@@ -277,7 +277,7 @@ def create_app(path, demo=False, secure=False):
                     raise ApiError(404, 'Ruta no encontrada.')
                 if env.get('HTTP_SEC_FETCH_SITE') == 'cross-site' and env['REQUEST_METHOD'] != 'GET':
                     raise ApiError(403, 'Origen no permitido.')
-                with closing(connect(path)) as db, db:
+                with closing(connect(path, db_factory)) as db, db:
                     status, data, extra = api(db, env, secure)
                 headers += extra
             except ApiError as exc:
