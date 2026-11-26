@@ -1,0 +1,90 @@
+name: Inventario CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: 600 pruebas de Inventario
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-test.txt
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Ejecutar Playwright y verificar el total
+        run: |
+          python run_tests.py
+          python - <<'PY'
+          from pathlib import Path
+          report = Path('resultados/reporte.html').read_text(encoding='utf-8')
+          expected = '600 casos registrados · 600 aprobados · 0 fallidos o con error · 0 omitidos'
+          if expected not in report:
+              raise SystemExit('La ejecución debe aprobar los 600 casos.')
+          PY
+      - name: Guardar reporte
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-playwright
+          path: resultados/reporte.html
+          if-no-files-found: warn
+
+  deploy:
+    name: Desplegar en EC2
+    needs: tests
+    if: ${{ success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.EC2_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ec2
+    concurrency:
+      group: inventario-ec2
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Enviar el commit probado y actualizar el contenedor
+        shell: bash
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${EC2_HOST:?}" "${EC2_USER:?}" "${EC2_SSH_KEY:?}" "${EC2_KNOWN_HOSTS:?}"
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          chmod 700 "$ssh_dir"
+          printf '%s\n' "$EC2_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$EC2_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          chmod 600 "$ssh_dir/key"
+          ssh_args=(-i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o ConnectTimeout=15)
+          target="$EC2_USER@$EC2_HOST"
+          release="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git archive --format=tar.gz --output="$ssh_dir/release.tar.gz" HEAD Dockerfile compose.yaml .dockerignore app.py wsgi.py static
+          ssh "${ssh_args[@]}" "$target" "mkdir -p ~/inventario/releases/$release"
+          scp "${ssh_args[@]}" "$ssh_dir/release.tar.gz" "$target:inventario/releases/$release/release.tar.gz"
+          ssh "${ssh_args[@]}" "$target" bash -se -- "$release" <<'REMOTE'
+          set -euo pipefail
+          cd "$HOME/inventario/releases/$1"
+          test -r ../../.env
+          tar -xzf release.tar.gz
+          ln -s ../../.env .env
+          docker compose up --build --wait --wait-timeout 75
+          curl --fail --silent --show-error http://127.0.0.1:8000/api/health
+          REMOTE

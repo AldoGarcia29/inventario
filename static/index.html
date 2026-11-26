@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventario | Panel de gestión</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main id="login-view" class="login" hidden>
+    <aside class="login-art">
+      <div class="brand"><span class="brand-icon">◈</span> Inventario</div>
+      <div class="art-grid" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p>Gestiona tus productos<br>y usuarios en un solo lugar.</p>
+    </aside>
+    <section class="login-content">
+      <form id="login-form">
+        <h1>Iniciar sesión</h1>
+        <p class="muted">Ingresa tus datos para acceder al panel.</p>
+        <label>Correo electrónico<input name="email" type="email" autocomplete="username" placeholder="nombre@empresa.com" maxlength="254" required></label>
+        <label>Contraseña
+          <span class="password-field"><input name="password" type="password" autocomplete="current-password" placeholder="Ingresa tu contraseña" maxlength="128" required><button id="toggle-password" type="button" aria-pressed="false">Mostrar</button></span>
+        </label>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <button class="primary full" type="submit">Entrar al panel <span aria-hidden="true">↗</span></button>
+      </form>
+    </section>
+  </main>
+
+  <div id="app-view" class="shell" hidden>
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-icon">◈</span> Inventario</div>
+      <nav aria-label="Módulos">
+        <button id="products-nav" type="button" data-section="products"><span aria-hidden="true">▦</span> Productos</button>
+        <button id="users-nav" type="button" data-section="users"><span aria-hidden="true">◎</span> Usuarios</button>
+      </nav>
+      <div class="account">
+        <span id="account-avatar" class="avatar" aria-hidden="true"></span>
+        <div><strong id="account-name"></strong><small id="account-role"></small></div>
+      </div>
+      <button id="logout" type="button">Cerrar sesión <span aria-hidden="true">↗</span></button>
+    </aside>
+    <main class="workspace">
+      <header class="page-heading">
+        <div><h1 id="page-title"></h1><p id="page-description" class="muted"></p></div>
+        <button class="primary" id="add-record" type="button"></button>
+      </header>
+      <section id="stats" class="stats" aria-label="Resumen"></section>
+      <section class="panel" aria-labelledby="list-title">
+        <div class="toolbar">
+          <h2 id="list-title"></h2>
+          <input id="search" type="search" aria-label="Buscar registros" placeholder="Buscar…">
+        </div>
+        <div class="table-scroll"><table><thead id="columns"></thead><tbody id="records"></tbody></table></div>
+        <p id="empty" class="empty" hidden></p>
+        <div id="result-count" class="result-count" aria-live="polite"></div>
+      </section>
+      <p id="notice" class="notice" role="status" hidden></p>
+    </main>
+  </div>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <div class="dialog-heading"><h2 id="editor-title"></h2><button class="icon-button" type="button" aria-label="Cerrar" data-close>×</button></div>
+      <div id="editor-fields"></div>
+      <p id="editor-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="secondary" type="button" data-close>Cancelar</button><button class="primary" type="submit">Guardar</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form id="delete-form">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-description" class="muted"></p>
+      <p id="delete-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="secondary" type="button" data-close autofocus>Cancelar</button><button class="danger" type="submit">Eliminar</button></div>
+    </form>
+  </dialog>
+  <template id="product-fields">
+    <label>Nombre<input name="name" maxlength="120" required></label>
+    <div class="field-grid"><label>SKU<input name="sku" maxlength="40" required></label><label>Categoría<input name="category" maxlength="80" required></label></div>
+    <div class="field-grid"><label>Precio (MXN)<input name="price" type="number" min="0" max="1000000" step="0.01" required></label><label>Stock<input name="stock" type="number" min="0" max="1000000" step="1" required></label></div>
+  </template>
+  <template id="user-fields">
+    <label>Nombre<input name="name" maxlength="100" required></label>
+    <label>Correo electrónico<input name="email" type="email" maxlength="254" required></label>
+    <label>Rol<select name="role"><option value="viewer">Consulta</option><option value="admin">Administración</option></select></label>
+    <label>Contraseña<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="password-hint"></label>
+    <small id="password-hint" class="muted"></small>
+  </template>
+</body>
+</html>
