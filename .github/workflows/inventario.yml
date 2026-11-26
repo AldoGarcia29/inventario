@@ -40,7 +40,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: reporte-playwright
-          path: resultados/reporte.html
+          path: |
+            resultados/reporte.html
+            resultados/reporte.pdf
           if-no-files-found: warn
 
   deploy:

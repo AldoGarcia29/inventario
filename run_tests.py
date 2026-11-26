@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 
 from playwright.sync_api import Error as PlaywrightError
 from reporting import InventoryResult, write_report
+from pdf_report import write_pdf
 import support
 
 
@@ -31,6 +32,8 @@ def main():
     suite = unittest.TestSuite(select_tests(discovered, args.api_only))
     print(f'Casos seleccionados: {suite.countTestCases()}', flush=True)
     support.ENV = support.Environment()
+    support.ENV.screenshot_dir = args.report.parent / 'capturas'
+    support.ENV.screenshots = {}
     started = perf_counter()
     try:
         if not args.api_only:
@@ -44,7 +47,13 @@ def main():
     finally:
         support.ENV.close()
     mode = 'Solo API HTTP' if args.api_only else 'API HTTP e interfaz'
-    write_report(args.report, result.rows, perf_counter() - started, mode)
+    elapsed = perf_counter() - started
+    write_report(args.report, result.rows, elapsed, mode)
+    pdf = args.report.with_suffix('.pdf')
+    if pdf == args.report:
+        pdf = args.report.with_name(args.report.stem + '-impreso.pdf')
+    write_pdf(pdf, result.rows, elapsed, mode, support.ENV.screenshots)
+    print(f'PDF: {pdf}')
     print(f'Reporte: {args.report}')
     if not result.wasSuccessful():
         return 1

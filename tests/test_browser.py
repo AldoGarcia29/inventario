@@ -72,7 +72,6 @@ class BrowserFlows(unittest.TestCase):
         self.assertEqual(result.status, 201)
         self.context.clear_cookies()
         return credentials
-    
 
     def test_login_form_accessible(self):
         self.page.goto('/')
