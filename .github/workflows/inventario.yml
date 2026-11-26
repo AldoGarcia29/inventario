@@ -94,8 +94,7 @@ jobs:
   observability:
     name: Registrar ejecución en OpenObserve
     needs: [tests, deploy]
-    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.OPENOBSERVE_ENABLED == 'true' }}
-    runs-on: ubuntu-latest
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v6
@@ -103,8 +102,14 @@ jobs:
           persist-credentials: false
       - name: Enviar resultado de pruebas y despliegue
         env:
+          OPENOBSERVE_ENABLED: ${{ vars.OPENOBSERVE_ENABLED }}
           OPENOBSERVE_INGEST_URL: ${{ vars.OPENOBSERVE_INGEST_URL }}
           OPENOBSERVE_AUTHORIZATION: ${{ secrets.OPENOBSERVE_AUTHORIZATION }}
           CI_TEST_RESULT: ${{ needs.tests.result }}
           CI_DEPLOY_RESULT: ${{ needs.deploy.result }}
-        run: python3 scripts/openobserve_cicd.py
+        run: |
+          if [ "$OPENOBSERVE_ENABLED" != "true" ]; then
+            echo "::error::GitHub Actions no recibió OPENOBSERVE_ENABLED con valor true."
+            exit 1
+          fi
+          python3 scripts/openobserve_cicd.py
