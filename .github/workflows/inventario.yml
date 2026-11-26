@@ -95,6 +95,7 @@ jobs:
     name: Registrar ejecución en OpenObserve
     needs: [tests, deploy]
     if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v6
