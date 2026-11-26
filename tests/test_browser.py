@@ -75,7 +75,6 @@ class BrowserFlows(unittest.TestCase):
     
 
     def test_login_form_accessible(self):
-        self.fail("RF-02: fallo intencional para verificar el bloqueo del despliegue")
         self.page.goto('/')
         expect(self.heading('Iniciar sesión')).to_be_visible()
         expect(self.page.get_by_label('Correo electrónico')).to_be_focused()
