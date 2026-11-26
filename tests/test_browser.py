@@ -1,6 +1,6 @@
 import unittest
 
-from playwright.sync_api import expect
+from playwright.sync_api import Error as PlaywrightError, expect
 
 import support
 from support import ADMIN, LOGIN, PRODUCTS, USERS, add_case
@@ -15,7 +15,21 @@ class BrowserFlows(unittest.TestCase):
         self.page = self.context.new_page()
         self.errors = []
         self.page.on('pageerror', lambda error: self.errors.append(str(error)))
+        self.addCleanup(self.capture_page)
         self.addCleanup(self.check_page_errors)
+
+    def capture_page(self):
+        folder = support.ENV.screenshot_dir
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / f'{self._testMethodName}.png'
+        try:
+            self.page.screenshot(
+                path=target, animations='disabled', timeout=5000,
+                mask=[self.page.locator('input[name="password"]')],
+            )
+            support.ENV.screenshots[self.id()] = target
+        except PlaywrightError as error:
+            print(f'Captura no disponible para {self._testMethodName}: {str(error).splitlines()[0]}')
 
     def check_page_errors(self):
         self.assertEqual(self.errors, [])
@@ -58,8 +72,10 @@ class BrowserFlows(unittest.TestCase):
         self.assertEqual(result.status, 201)
         self.context.clear_cookies()
         return credentials
+    
 
     def test_login_form_accessible(self):
+        self.fail("RF-02: fallo intencional para verificar el bloqueo del despliegue")
         self.page.goto('/')
         expect(self.heading('Iniciar sesión')).to_be_visible()
         expect(self.page.get_by_label('Correo electrónico')).to_be_focused()
