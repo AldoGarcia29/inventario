@@ -74,7 +74,6 @@ class BrowserFlows(unittest.TestCase):
         return credentials
 
     def test_login_form_accessible(self):
-        self.fail("RF-03: verificar el registro de un fallo en OpenObserve")
         self.page.goto('/')
         expect(self.heading('Iniciar sesión')).to_be_visible()
         expect(self.page.get_by_label('Correo electrónico')).to_be_focused()
